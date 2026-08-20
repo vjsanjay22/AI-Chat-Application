@@ -26,9 +26,9 @@ Project Status
 The core AI chat functionality and user authentication have been implemented. Additional features and improvements are currently under development.
 
 How to Run
-1.Clone the repository.
-2.Install the required Python packages.
-3.Configure the GROQ_API_KEY environment variable.
-4.Run the Django development server.
+- Clone the repository. 
+- Install the required Python packages.
+- Configure the GROQ_API_KEY environment variable.
+- Run the Django development server.
 
 Important: The Groq API key is not included in this repository. Configure your own API key using an environment variable.

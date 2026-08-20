@@ -21,6 +21,7 @@ Features
 - Chat Message Management
 
 Project Status
+
 🚧 Work in Progress
 
 The core AI chat functionality and user authentication have been implemented. Additional features and improvements are currently under development.

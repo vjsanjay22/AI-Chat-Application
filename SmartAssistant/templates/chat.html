@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Smart Assistant</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+
+<body>
+
+<div class="chat-container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>Smart Assistant</h2>
+        </div>
+
+        <!-- ✅ NEW CHAT FORM -->
+        <form method="POST" action="{% url 'chat' session.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="new_chat">
+            <button type="submit">+ New Chat</button>
+        </form>
+
+        <!-- CHAT LIST -->
+        <div class="chat-list">
+            {% for s in request.user.chatsession_set.all|dictsortreversed:"created_at" %}
+                {% if s.chatmessage_set.count > 0 %}
+                    <a href="{% url 'chat' s.id %}">
+                        <div class="chat-item {% if session and s.id == session.id %}active{% endif %}">
+                            {{ s.title|default:"New Chat" }}
+                        </div>
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- USER PROFILE -->
+        <div class="user-profile">
+            <div class="avatar">
+                {{ request.user.username|first|upper }}
+            </div>
+
+            <div class="user-info">
+                <p class="username">{{ request.user.username }}</p>
+                <a href="{% url 'logout' %}">Logout</a>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- MAIN CHAT AREA -->
+    <div class="main-chat">
+
+        <!-- CHAT MESSAGES -->
+        <div class="chat-area" id="chatArea">
+
+            {% if chat_history|length == 0 %}
+            <div class="welcome-message">
+                <p>{{ greeting }}</p>
+            </div>
+            {% endif %}
+
+            {% for chat in chat_history %}
+                <div class="user-message">
+                    {{ chat.question }}
+                    {% if chat.file %}
+                        <div class="file-attachment">
+                            {% if chat.file.name|lower|slice:"-4:" == ".jpg" or chat.file.name|lower|slice:"-5:" == ".jpeg" or chat.file.name|lower|slice:"-4:" == ".png" or chat.file.name|lower|slice:"-4:" == ".gif" %}
+                                <img src="{{ chat.file.url }}" alt="Uploaded Image" class="chat-image">
+                            {% else %}
+                                <a href="{{ chat.file.url }}" target="_blank" class="file-link">
+                                    📄 {{ chat.file.name }}
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="ai-message">
+                    {{ chat.answer|safe }}
+                </div>
+            {% endfor %}
+
+        </div>
+
+        <!-- ✅ LOADING INDICATOR -->
+        <div id="loadingIndicator" style="display: none; padding: 10px; color: #a5b4fc; font-style: italic;">
+            Assistant is thinking...
+        </div>
+
+        <!-- ✅ FILE PREVIEW -->
+        <div id="filePreview" style="display: none; padding: 5px 15px; background: #1e1b4b; margin: 0 20px; border-radius: 5px 5px 0 0; border: 1px solid #312e81; border-bottom: none; font-size: 0.8em; color: #a5b4fc;">
+            Selected: <span id="fileNameDisplay"></span>
+            <span id="removeFile" style="margin-left: 10px; cursor: pointer; color: #ef4444;">&times;</span>
+        </div>
+
+        <!-- ✅ CHAT INPUT FORM -->
+        <div class="chat-input">         
+            <form id="chatForm" method="POST" action="{% url 'chat' session.id %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="send_message">
+
+                <label for="fileInput" class="upload-btn">
+                    📎
+                </label>
+                <input type="file" id="fileInput" name="file" style="display: none;">
+
+                <input type="text"
+                       id="questionInput"
+                       name="question"
+                       placeholder="Type your message..."
+                       autocomplete="off">
+
+                <button type="submit" id="sendBtn">Send</button>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+
+    const chatArea = document.getElementById("chatArea");
+    const fileInput = document.getElementById("fileInput");
+    const filePreview = document.getElementById("filePreview");
+    const fileNameDisplay = document.getElementById("fileNameDisplay");
+    const removeFile = document.getElementById("removeFile");
+    const questionInput = document.getElementById("questionInput");
+    const chatForm = document.getElementById("chatForm");
+
+    if(chatArea){
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    // Handle file selection
+    fileInput.addEventListener("change", function() {
+        if (fileInput.files.length > 0) {
+            const fileName = fileInput.files[0].name;
+            fileNameDisplay.textContent = fileName;
+            filePreview.style.display = "block";
+            questionInput.placeholder = "File selected. Type a message or click Send.";
+        }
+    });
+
+    // Handle file removal
+    removeFile.addEventListener("click", function() {
+        fileInput.value = "";
+        filePreview.style.display = "none";
+        questionInput.placeholder = "Type your message...";
+    });
+
+    // Handle form submission
+    chatForm.addEventListener("submit", function(e) {
+        if (questionInput.value.trim() === "" && fileInput.files.length === 0) {
+            e.preventDefault();
+            alert("Please type a message or select a file.");
+        }
+    });
+
+});
+</script>
+{% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+            <div class="alert {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+</body>
+</html>
